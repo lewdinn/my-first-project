@@ -35,3 +35,41 @@ dotnet publish src/RetrieveBeforeModel/RetrieveBeforeModel.csproj -c Release -o 
 ```
 bin/RetrieveBeforeModel search 查询词
 ```
+
+# Retrieve locally, then ask
+
+Search local folders by id, name, error text, or path. The program returns only the short matching passage and its neighboring lines. For code, it returns the function that contains the match. It does not return whole files or whole logs.
+
+## Install
+
+[.NET 10](https://dotnet.microsoft.com/download) is required. From the repository directory, run:
+
+```
+dotnet publish src/RetrieveBeforeModel/RetrieveBeforeModel.csproj -c Release -o bin
+```
+
+Open `retrieve.config.json` and set `roots` to the folders to search. `"."` means the working directory at startup. `neighborLines` is how many lines to keep above and below a hit, `maxPassages` is the maximum number of passages, and `maxChars` is the total character limit.
+
+Add a stdio server in any client that supports MCP. Set `command` to the absolute path of the published program: `RetrieveBeforeModel.exe` on Windows, `RetrieveBeforeModel` on macOS and Linux. Set `RETRIEVE_CONFIG` to the absolute path of `retrieve.config.json`.
+
+```json
+{
+  "mcpServers": {
+    "retrieve-before-model": {
+      "type": "stdio",
+      "command": "/absolute/path/to/bin/RetrieveBeforeModel",
+      "env": {
+        "RETRIEVE_CONFIG": "/absolute/path/to/retrieve.config.json"
+      }
+    }
+  }
+}
+```
+
+The tool name is `search`. `query` is a question, id, name, error text, or path. `root` optionally selects a different folder for that call.
+
+You can also search without a client. On Windows the program name includes `.exe`:
+
+```
+bin/RetrieveBeforeModel search your query
+```
