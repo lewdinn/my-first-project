@@ -1,0 +1,6 @@
+{
+  "roots": ["."],
+  "neighborLines": 1,
+  "maxPassages": 6,
+  "maxChars": 4000
+}

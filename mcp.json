@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "retrieve-before-model": {
+      "type": "stdio",
+      "command": "bin/RetrieveBeforeModel",
+      "env": {
+        "RETRIEVE_CONFIG": "retrieve.config.json"
+      }
+    }
+  }
+}

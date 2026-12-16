@@ -1,39 +1,37 @@
 # 先检索再提问
 
-安装后每次对话自动生效，不用写提示词，也不用输入斜杠命令。
-
-整库留在本机。模型每次只收到决定答案的那几句：原句、相邻内容、失败断言，以及跨文件时的第二份记录。
+在本机文件夹里按编号、人名、报错原文或路径检索，只返回命中的短段落和相邻几行。代码文件会带回所在函数。不会把整个文件或整份日志交出去。
 
 ## 安装
 
-把本仓库克隆或下载后，复制到：
+需要 [.NET 10](https://dotnet.microsoft.com/download)。在仓库目录执行：
 
-`~/.cursor/plugins/local/retrieve-before-model`
+```
+dotnet publish src/RetrieveBeforeModel/RetrieveBeforeModel.csproj -c Release -o bin
+```
 
-然后重载窗口。在 Customize 里能看到规则「先检索，再发给模型」，状态是 Always。没有要填的密钥或提示词。
+打开 `retrieve.config.json`，把 `roots` 改成要搜索的文件夹。`"."` 表示程序启动时的工作目录。`neighborLines` 是命中行上下各保留的行数，`maxPassages` 是最多返回几段，`maxChars` 是这些段落的总字数上限。
 
-团队市场里把这个仓库加为插件，并把安装方式设为 Default On，成员打开 Cursor 就会带上。
+在支持 MCP 的客户端里添加一个 stdio 服务。`command` 填发布出的程序的绝对路径：Windows 是 `RetrieveBeforeModel.exe`，macOS 和 Linux 是 `RetrieveBeforeModel`。`RETRIEVE_CONFIG` 填 `retrieve.config.json` 的绝对路径。
 
-## 许可证
+```json
+{
+  "mcpServers": {
+    "retrieve-before-model": {
+      "type": "stdio",
+      "command": "/absolute/path/to/bin/RetrieveBeforeModel",
+      "env": {
+        "RETRIEVE_CONFIG": "/absolute/path/to/retrieve.config.json"
+      }
+    }
+  }
+}
+```
 
-本插件以 [MIT 许可证](LICENSE) 公开。任何人可以自由使用、修改和再分发，再分发时保留 `LICENSE` 中的版权声明和许可声明。软件按原样提供，不附带担保。
+工具名是 `search`。`query` 填问题、编号、人名、报错原文或路径，`root` 可以临时指定另一个文件夹。
 
-# Retrieve locally, then ask the model
+不启动客户端时也可以直接查。Windows 下程序名带 `.exe`：
 
-Once installed, this plugin applies to every conversation. No extra prompt and no slash command are required.
-
-The full library stays on the machine. The model receives only the sentences that decide the answer: the original line, its neighbors, the failing assertion, and a second linked record when the answer spans files.
-
-## Install
-
-Clone or download this repository, then copy it to:
-
-`~/.cursor/plugins/local/retrieve-before-model`
-
-Reload the window. In Customize, the rule “先检索，再发给模型” appears with status Always. There is no key or prompt to fill in.
-
-In a team marketplace, add this repository as a plugin and set the install mode to Default On. Members then get it when they open Cursor.
-
-## License
-
-This plugin is released under the [MIT License](LICENSE). You may use, modify, and redistribute it, provided you keep the copyright and permission notices in `LICENSE`. The software is provided as is, without warranty.
+```
+bin/RetrieveBeforeModel search 查询词
+```

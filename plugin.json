@@ -1,0 +1,6 @@
+{
+  "name": "retrieve-before-model",
+  "version": "1.1.0",
+  "description": "Local retrieval program. Searches files on disk and returns only the short matching passages.",
+  "license": "MIT"
+}
