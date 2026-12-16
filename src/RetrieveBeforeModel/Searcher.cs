@@ -7,7 +7,7 @@ static class Searcher
 {
     static readonly HashSet<string> SkipDirs = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".git", "bin", "obj", "node_modules", ".vs", "dist", "build", "packages"
+        ".git", "bin", "obj", "node_modules", ".vs", "dist", "build", "packages", ".retrieve"
     };
 
     static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -25,7 +25,7 @@ static class Searcher
 
     static readonly string[] Particles = { "的", "了", "吗", "呢", "以及", "什么", "如何", "怎么", "请问", "多少", "是否", "这个", "那个", "一下" };
 
-    public static string Search(Config config, string query, IReadOnlyList<string>? rootsOverride)
+    public static string Search(Config config, string query, IReadOnlyList<string>? rootsOverride, IReadOnlyList<string>? extraFiles = null)
     {
         var terms = Terms(query);
         if (terms.Count == 0) return "查询是空的。";
@@ -34,9 +34,22 @@ static class Searcher
         var hits = new List<Hit>();
         foreach (var root in roots)
         {
+            if (File.Exists(root))
+            {
+                Collect(root, Path.GetDirectoryName(root) ?? root, terms, config.NeighborLines, hits);
+                continue;
+            }
             if (!Directory.Exists(root)) continue;
             foreach (var file in Files(root))
                 Collect(file, root, terms, config.NeighborLines, hits);
+        }
+        if (extraFiles != null)
+        {
+            foreach (var file in extraFiles)
+            {
+                if (!File.Exists(file)) continue;
+                Collect(file, Path.GetDirectoryName(file) ?? file, terms, config.NeighborLines, hits);
+            }
         }
 
         hits.Sort(static (a, b) =>
@@ -93,6 +106,11 @@ static class Searcher
             var linked = new List<Hit>();
             foreach (var root in roots)
             {
+                if (File.Exists(root))
+                {
+                    Collect(root, Path.GetDirectoryName(root) ?? root, new List<string> { term }, config.NeighborLines, linked);
+                    continue;
+                }
                 if (!Directory.Exists(root)) continue;
                 foreach (var file in Files(root))
                     Collect(file, root, new List<string> { term }, config.NeighborLines, linked);
@@ -246,6 +264,8 @@ static class Searcher
         }
         return sb.ToString();
     }
+
+    public static IEnumerable<string> TextFiles(string root) => Files(root);
 
     static IEnumerable<string> Files(string root)
     {

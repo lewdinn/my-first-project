@@ -8,6 +8,8 @@ sealed class Config
     public int NeighborLines { get; init; } = 1;
     public int MaxPassages { get; init; } = 6;
     public int MaxChars { get; init; } = 4000;
+    public int OpenMaxChars { get; init; } = 200_000;
+    public string StateDir { get; init; } = "";
 
     public static Config Load()
     {
@@ -29,7 +31,11 @@ sealed class Config
 
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
-            return new Config { Roots = new List<string> { Directory.GetCurrentDirectory() } };
+            return new Config
+            {
+                Roots = new List<string> { Directory.GetCurrentDirectory() },
+                StateDir = Path.Combine(Directory.GetCurrentDirectory(), ".retrieve")
+            };
         }
 
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
@@ -50,7 +56,9 @@ sealed class Config
             Roots = roots,
             NeighborLines = ReadInt(root, "neighborLines", 1),
             MaxPassages = ReadInt(root, "maxPassages", 6),
-            MaxChars = ReadInt(root, "maxChars", 4000)
+            MaxChars = ReadInt(root, "maxChars", 4000),
+            OpenMaxChars = ReadInt(root, "openMaxChars", 200_000),
+            StateDir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, ".retrieve")
         };
     }
 

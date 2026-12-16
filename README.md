@@ -1,16 +1,16 @@
 # 先检索再提问
 
-在本机文件夹里按编号、人名、报错原文或路径检索，只返回命中的短段落和相邻几行。代码文件会带回所在函数。不会把整个文件或整份日志交出去。
+给出一份文件或一个路径，程序先把它读出来交给模型。模型拆解、分析并写下分工。后面的问题在本地检索，只把短段落交回去。长任务只在开始多花一次阅读的 token，后续不再整份重读。
 
 ## 功能
 
-程序读取 `retrieve.config.json` 里 `roots` 列出的文件夹，在文本文件中查找。查询可以是一句话、编号、人名、报错原文或路径。它会按标点和常见虚词把查询拆开，带数字或连字符的编号权重更高。
+配置到支持 MCP 的客户端之后可以直接用。用户给出文件或路径时，调用 `open`。程序读取正文，把这一次的内容交给模型，并把路径记在本机。单份文本最长交给模型 `openMaxChars` 字，默认 20 万字；超出的部分和超过 2 MB 的文件留在本地。
 
-每条结果包含相对路径、行号，以及命中行和上下相邻的几行。完全相同的正文只保留一条。结果条数和总字数分别受 `maxPassages`、`maxChars` 限制。
+模型读完后调用 `save_plan`，写下三件事：后续交给本地检索的问题、仍由模型完成的步骤、必须保留的原句。这份计划保存在本机。
 
-代码文件返回命中所在的函数。一行特别长时，只截取关键词周围的一段。排在前面的结果里如果出现新的编号，或者「负责人为」「负责人是」「司机」「护士长是」后面的人名，程序会用这些线索再查一次，把对应的短段落一并带回。
+之后每次提问先调用 `search`。程序在已打开的文件和这份计划里查，按编号、人名、报错原文或路径命中，只返回短段落和相邻几行。代码文件返回所在函数。完全相同的正文只留一条。计划里交给模型的步骤，才继续用模型。调用 `plan` 可以查看已保存的分工，不用重读原文件。
 
-搜索会跳过 `.git`、`bin`、`obj`、`node_modules`、`.vs`、`dist`、`build`、`packages`，以及大于 2 MB 的文件。
+还没有调用 `open` 时，`search` 搜索 `retrieve.config.json` 里的 `roots`。搜索会跳过 `.git`、`bin`、`obj`、`node_modules`、`.vs`、`dist`、`build`、`packages`、`.retrieve`。
 
 ## 安装
 
@@ -20,7 +20,7 @@
 dotnet publish src/RetrieveBeforeModel/RetrieveBeforeModel.csproj -c Release -o bin
 ```
 
-打开 `retrieve.config.json`，把 `roots` 改成要搜索的文件夹。`"."` 表示程序启动时的工作目录。`neighborLines` 是命中行上下各保留的行数，`maxPassages` 是最多返回几段，`maxChars` 是这些段落的总字数上限。
+打开 `retrieve.config.json`。`roots` 是还没指定文件时的搜索文件夹，`"."` 表示程序启动时的工作目录。`neighborLines` 是命中行上下各保留的行数，`maxPassages` 是最多返回几段，`maxChars` 是这些段落的总字数上限，`openMaxChars` 是第一次阅读交给模型的字数上限。
 
 在支持 MCP 的客户端里添加一个 stdio 服务。`command` 填发布出的程序的绝对路径：Windows 是 `RetrieveBeforeModel.exe`，macOS 和 Linux 是 `RetrieveBeforeModel`。`RETRIEVE_CONFIG` 填 `retrieve.config.json` 的绝对路径。
 
@@ -38,27 +38,28 @@ dotnet publish src/RetrieveBeforeModel/RetrieveBeforeModel.csproj -c Release -o 
 }
 ```
 
-工具名是 `search`。`query` 填问题、编号、人名、报错原文或路径，`root` 可以临时指定另一个文件夹。
-
-不启动客户端时也可以直接查。Windows 下程序名带 `.exe`：
+工具是 `open`、`save_plan`、`plan`、`search`。不启动客户端时也可以直接运行。Windows 下程序名带 `.exe`：
 
 ```
+bin/RetrieveBeforeModel open 文件或路径
+bin/RetrieveBeforeModel save-plan 计划正文
+bin/RetrieveBeforeModel plan
 bin/RetrieveBeforeModel search 查询词
 ```
 
-# Retrieve locally, then ask
+# Read once, then retrieve locally
 
-Search local folders by id, name, error text, or path. The program returns only the short matching passage and its neighboring lines. For code, it returns the function that contains the match. It does not return whole files or whole logs.
+Give the program a file or a path. It reads that material once and hands it to the model. The model breaks the material down and saves an assignment. Later questions are searched locally, and only short passages come back. A long task spends tokens on the opening read, then does not reread the whole file.
 
 ## What it does
 
-The program reads the folders in `roots` from `retrieve.config.json` and searches text files. A query can be a sentence, an id, a name, an error message, or a path. It splits the query on punctuation and common function words. Ids that contain a digit or a hyphen rank higher.
+After the program is added to an MCP client, it is ready to use. When the user gives a file or a path, call `open`. The program reads the text, returns it to the model this once, and remembers the path. A single text is limited to `openMaxChars` characters for that first read, 200,000 by default. The rest, and any file larger than 2 MB, stays on disk.
 
-Each result includes the relative path, the line number, the matching line, and a few lines around it. Identical passages are kept once. `maxPassages` limits how many passages come back, and `maxChars` limits their total length.
+After reading, call `save_plan` with three things: later questions that local search can answer, steps that still need the model, and the original sentences that decide the answers. The plan is stored locally.
 
-For source code, the result is the function that contains the match. A very long line is cut down to the window around the keyword. If a top result contains a new id, or a name after “负责人为”, “负责人是”, “司机”, or “护士长是”, the program searches for that clue and includes the matching passage.
+Each later question starts with `search`. The program searches the opened files and the plan by id, name, error text, or path, and returns the matching passage with a few neighboring lines. For code, it returns the function that contains the match. Identical passages are kept once. Steps marked for the model stay with the model. `plan` shows the saved assignment without reading the source again.
 
-The search skips `.git`, `bin`, `obj`, `node_modules`, `.vs`, `dist`, `build`, and `packages`, and it skips files larger than 2 MB.
+Before any `open` call, `search` uses the `roots` in `retrieve.config.json`. The search skips `.git`, `bin`, `obj`, `node_modules`, `.vs`, `dist`, `build`, `packages`, and `.retrieve`.
 
 ## Install
 
@@ -68,7 +69,7 @@ The search skips `.git`, `bin`, `obj`, `node_modules`, `.vs`, `dist`, `build`, a
 dotnet publish src/RetrieveBeforeModel/RetrieveBeforeModel.csproj -c Release -o bin
 ```
 
-Open `retrieve.config.json` and set `roots` to the folders to search. `"."` means the working directory at startup. `neighborLines` is how many lines to keep above and below a hit, `maxPassages` is the maximum number of passages, and `maxChars` is the total character limit.
+Open `retrieve.config.json`. `roots` lists folders to search before a file is opened. `"."` means the working directory at startup. `neighborLines` is how many lines to keep above and below a hit, `maxPassages` is the maximum number of passages, `maxChars` is their total character limit, and `openMaxChars` is the character limit of the first read sent to the model.
 
 Add a stdio server in any client that supports MCP. Set `command` to the absolute path of the published program: `RetrieveBeforeModel.exe` on Windows, `RetrieveBeforeModel` on macOS and Linux. Set `RETRIEVE_CONFIG` to the absolute path of `retrieve.config.json`.
 
@@ -86,10 +87,11 @@ Add a stdio server in any client that supports MCP. Set `command` to the absolut
 }
 ```
 
-The tool name is `search`. `query` is a question, id, name, error text, or path. `root` optionally selects a different folder for that call.
-
-You can also search without a client. On Windows the program name includes `.exe`:
+The tools are `open`, `save_plan`, `plan`, and `search`. You can also run them without a client. On Windows the program name includes `.exe`:
 
 ```
+bin/RetrieveBeforeModel open path/to/file
+bin/RetrieveBeforeModel save-plan plan text
+bin/RetrieveBeforeModel plan
 bin/RetrieveBeforeModel search your query
 ```
