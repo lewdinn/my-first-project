@@ -1,0 +1,8 @@
+{
+  "name": "retrieve-before-model",
+  "displayName": "先检索再提问",
+  "version": "1.0.0",
+  "description": "整库留在本地。每道题只把决定答案的短材料发给模型。安装后默认生效，不用另写提示词。",
+  "license": "MIT",
+  "keywords": ["tokens", "retrieval", "context", "省token", "整库"]
+}
