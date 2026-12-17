@@ -1,8 +1,8 @@
-# 先分工，再省 token
+# 分工工具
 
-这是一个通用插件。任何支持 MCP 的客户端，配好后直接提问就能用，不用另写提示词。
+这是一个通用的分工插件。任何支持 MCP 的客户端，配好后直接提问就能用，不用另写提示词。
 
-整库留在本机。模型先看到一份短目录，据此拆解、分析并优化分工。本地算力执行检索和按行读取，只把短结果交回。模型只完成分工里留给它的判断。
+模型先看到一份短目录，据此拆解、分析并优化分工。检索和按行读取交给本地执行，模型只完成分工里留给它的判断。
 
 ## 功能
 
@@ -49,11 +49,11 @@ bin/RetrieveBeforeModel search 查询词
 
 本插件以 [MIT 许可证](LICENSE) 公开。任何人可以自由使用、修改和再分发，再分发时保留 `LICENSE` 中的版权声明和许可声明。软件按原样提供，不附带担保。
 
-# Split the task, then save tokens
+# A task-splitting tool
 
-This is a generic plugin. Add it to any client that supports MCP, then ask normally. No extra prompt is required.
+This is a generic plugin for dividing work. Add it to any client that supports MCP, then ask normally. No extra prompt is required.
 
-The library stays on the machine. The model first receives a short catalog, and uses it to break the task down, analyze it, and optimize the split. Local compute runs the searches and line reads. Only the short results come back. The model finishes the steps that the split reserved for it.
+The model first receives a short catalog, and uses it to break the task down, analyze it, and optimize the split. Searches and line reads run locally. The model finishes the steps that the split reserved for it.
 
 ## What it does
 
