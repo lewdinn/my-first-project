@@ -2,9 +2,9 @@
   "mcpServers": {
     "retrieve-before-model": {
       "type": "stdio",
-      "command": "bin/RetrieveBeforeModel",
+      "command": "/absolute/path/to/bin/RetrieveBeforeModel",
       "env": {
-        "RETRIEVE_CONFIG": "retrieve.config.json"
+        "RETRIEVE_CONFIG": "/absolute/path/to/retrieve.config.json"
       }
     }
   }

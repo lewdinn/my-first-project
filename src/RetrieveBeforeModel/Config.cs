@@ -5,10 +5,11 @@ namespace RetrieveBeforeModel;
 sealed class Config
 {
     public List<string> Roots { get; init; } = new();
-    public int NeighborLines { get; init; } = 1;
-    public int MaxPassages { get; init; } = 6;
+    public int NeighborLines { get; init; } = 2;
+    public int MaxPassages { get; init; } = 4;
     public int MaxChars { get; init; } = 4000;
-    public int OpenMaxChars { get; init; } = 200_000;
+    public int OutlineFiles { get; init; } = 80;
+    public int OutlineChars { get; init; } = 4000;
     public string StateDir { get; init; } = "";
 
     public static Config Load()
@@ -54,10 +55,11 @@ sealed class Config
         return new Config
         {
             Roots = roots,
-            NeighborLines = ReadInt(root, "neighborLines", 1),
-            MaxPassages = ReadInt(root, "maxPassages", 6),
+            NeighborLines = ReadInt(root, "neighborLines", 2),
+            MaxPassages = ReadInt(root, "maxPassages", 4),
             MaxChars = ReadInt(root, "maxChars", 4000),
-            OpenMaxChars = ReadInt(root, "openMaxChars", 200_000),
+            OutlineFiles = ReadInt(root, "outlineFiles", 80),
+            OutlineChars = ReadInt(root, "outlineChars", 4000),
             StateDir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, ".retrieve")
         };
     }

@@ -1,6 +1,9 @@
 {
   "name": "retrieve-before-model",
-  "version": "1.2.0",
-  "description": "Read a file or path once, save the task split, then search only the short passages needed later.",
-  "license": "MIT"
+  "version": "2.0.0",
+  "description": "A generic MCP plugin. The model splits the task, local compute runs the heavy part, and only short results go back to the model.",
+  "license": "MIT",
+  "interface": "mcp-stdio",
+  "config": "retrieve.config.json",
+  "entry": "src/RetrieveBeforeModel/RetrieveBeforeModel.csproj"
 }

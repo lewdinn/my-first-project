@@ -1,9 +1,0 @@
-{
-  "name": "retrieve-before-model",
-  "displayName": "先检索再提问",
-  "version": "1.2.0",
-  "description": "给出文件或路径后先读一遍，保存分工，后续只检索短段落。",
-  "license": "MIT",
-  "keywords": ["retrieval", "mcp", "search"],
-  "author": { "name": "lewdinn" }
-}

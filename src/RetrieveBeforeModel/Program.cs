@@ -5,6 +5,16 @@ namespace RetrieveBeforeModel;
 
 static class Program
 {
+    static string ArgValue(string[] args, string name)
+    {
+        for (var i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))
+                return args[i + 1];
+        }
+        return "";
+    }
+
     static int Main(string[] args)
     {
         Console.InputEncoding = Encoding.UTF8;
@@ -14,11 +24,11 @@ static class Program
         var rest = string.Join(' ', args.Skip(1));
         switch (args[0].ToLowerInvariant())
         {
-            case "open":
-                Console.WriteLine(Library.Open(config, rest));
+            case "survey":
+                Console.WriteLine(Library.Survey(config, rest));
                 return 0;
-            case "save-plan":
-                Console.WriteLine(Library.SavePlan(config, rest));
+            case "assign":
+                Console.WriteLine(Library.Assign(config, ArgValue(args, "--local"), ArgValue(args, "--model")));
                 return 0;
             case "plan":
                 Console.WriteLine(Library.ShowPlan(config));
@@ -27,7 +37,7 @@ static class Program
                 Console.WriteLine(Library.Search(config, rest, null));
                 return 0;
             default:
-                Console.WriteLine("用法：open 路径 | save-plan 计划 | plan | search 查询");
+                Console.WriteLine("用法：survey [路径] | assign --local 检索 --model 步骤 | plan | search 查询");
                 return 1;
         }
     }
@@ -64,7 +74,7 @@ static class McpHost
                     {
                         protocolVersion = protocol,
                         capabilities = new { tools = new { } },
-                        serverInfo = new { name = "retrieve-before-model", version = "1.2.0" }
+                        serverInfo = new { name = "retrieve-before-model", version = "2.0.0" }
                     }));
                     break;
                 case "notifications/initialized":
@@ -105,17 +115,17 @@ static class McpHost
 
         switch (name)
         {
-            case "open":
-                return ToolText(Library.Open(config, Arg("path")), false);
-            case "save_plan":
-                return ToolText(Library.SavePlan(config, Arg("plan")), false);
+            case "survey":
+                return ToolText(Library.Survey(config, Arg("path")), false);
+            case "assign":
+                return ToolText(Library.Assign(config, Arg("local"), Arg("model")), false);
             case "plan":
                 return ToolText(Library.ShowPlan(config), false);
             case "search":
                 var root = Arg("root");
                 return ToolText(Library.Search(config, Arg("query"), string.IsNullOrWhiteSpace(root) ? null : root), false);
             default:
-                return ToolText("没有这个工具。用 open、save_plan、plan 或 search。", true);
+                return ToolText("没有这个工具。用 survey、assign、plan 或 search。", true);
         }
     }
 
@@ -129,36 +139,36 @@ static class McpHost
     {
         new
         {
-            name = "open",
-            description = "Call this first when the user gives a file or a path. Read it once, return the text to the model, and remember the path locally. After reading, call save_plan. This is the only full read in a long task.",
+            name = "survey",
+            description = "Call this first for any question about files, a folder, or a long document. Local compute returns only a short catalog, never the full text. Then analyze the task, optimize the split, and call assign. 用户一提问就先调用。只返回短目录，不返回全文。",
             inputSchema = new
             {
                 type = "object",
                 properties = new
                 {
-                    path = new { type = "string", description = "File or folder to read and remember." }
-                },
-                required = new[] { "path" }
+                    path = new { type = "string", description = "Optional file or folder. Empty uses the configured roots." }
+                }
             }
         },
         new
         {
-            name = "save_plan",
-            description = "Save the model's decomposition of the opened material: which later questions local search can answer, which steps still need the model, and the original sentences that decide the answers.",
+            name = "assign",
+            description = "After survey, save the optimized split and run the local part immediately. local is one search query or path:start-end per line. Those run on the machine and only short passages come back. model is the judgment that still needs the model, answered only from those passages. 拆解并优化后立刻调用。本地任务马上执行，只返回短结果。",
             inputSchema = new
             {
                 type = "object",
                 properties = new
                 {
-                    plan = new { type = "string", description = "Assignment plan, including the decisive original sentences." }
+                    local = new { type = "string", description = "Local jobs, one search or path:start-end per line." },
+                    model = new { type = "string", description = "Steps that still need the model." }
                 },
-                required = new[] { "plan" }
+                required = new[] { "local", "model" }
             }
         },
         new
         {
             name = "plan",
-            description = "Return the saved assignment plan without reading the source file again.",
+            description = "Show the saved split without reading the source again. 查看已保存的分工，不重读原文。",
             inputSchema = new
             {
                 type = "object",
@@ -168,14 +178,14 @@ static class McpHost
         new
         {
             name = "search",
-            description = "Use this for every follow-up question. Search the opened files and the saved plan, and return only the short matching passages.",
+            description = "Run one more local lookup when a short passage is missing. Returns only the matching lines. 缺了原句时再查，只返回短段落。",
             inputSchema = new
             {
                 type = "object",
                 properties = new
                 {
                     query = new { type = "string", description = "Question, id, name, error text, or path." },
-                    root = new { type = "string", description = "Optional file or folder to search instead of the opened paths." }
+                    root = new { type = "string", description = "Optional file or folder to search instead of the configured roots." }
                 },
                 required = new[] { "query" }
             }

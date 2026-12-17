@@ -1,7 +1,8 @@
 {
   "roots": ["."],
-  "neighborLines": 1,
-  "maxPassages": 6,
+  "neighborLines": 2,
+  "maxPassages": 4,
   "maxChars": 4000,
-  "openMaxChars": 200000
+  "outlineFiles": 80,
+  "outlineChars": 4000
 }
